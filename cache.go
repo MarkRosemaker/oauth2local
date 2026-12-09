@@ -55,7 +55,7 @@ func writeToken(path string, token *oauth2.Token) error {
 	if err != nil {
 		return fmt.Errorf("creating token cache: %w", err)
 	}
-	defer f.Close() //nolint:errcheck
+	defer f.Close()
 
 	if err := json.MarshalWrite(f, token); err != nil {
 		return fmt.Errorf("marshaling token: %w", err)
@@ -64,13 +64,13 @@ func writeToken(path string, token *oauth2.Token) error {
 	return nil
 }
 
-// readToken reads an OAuth2 token from a given file and returns it
+// readToken reads an OAuth2 token from a given file and returns it.
 func readToken(path string) (*oauth2.Token, error) {
 	f, err := os.Open(path)
 	if err != nil {
 		return nil, fmt.Errorf("reading token: %w", err)
 	}
-	defer f.Close() //nolint:errcheck
+	defer f.Close()
 
 	token := &oauth2.Token{}
 	if err := json.UnmarshalRead(f, token); err != nil {
