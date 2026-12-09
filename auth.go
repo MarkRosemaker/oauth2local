@@ -9,6 +9,12 @@ import (
 	"golang.org/x/oauth2"
 )
 
+// GetToken returns a token for cfg. It starts a server on localhost:8080 and
+// opens the browser at its /auth, which redirects to the provider's consent
+// page, then exchanges the code the provider sends back to /callback. Named
+// by service, the token is cached under the system temp directory, one file
+// per set of scopes, and refreshed once it expires; an empty service caches
+// nothing.
 func GetToken(ctx context.Context, cfg *oauth2.Config, service string) (*oauth2.Token, error) {
 	return getTokenWithConfig(ctx, newConfig(cfg, service))
 }
