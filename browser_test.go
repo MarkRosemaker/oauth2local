@@ -125,12 +125,15 @@ func (p *provider) token(w http.ResponseWriter, r *http.Request) {
 	}
 
 	w.Header().Set("Content-Type", "application/json")
-	_ = json.MarshalWrite(w, map[string]any{
+	// The fake has no t: a token it cannot encode is a 500, which fails the test that asked.
+	if err := json.MarshalWrite(w, map[string]any{
 		"access_token":  accessToken,
 		"token_type":    "Bearer",
 		"refresh_token": "new-refresh",
 		"expires_in":    3600,
-	})
+	}); err != nil {
+		http.Error(w, err.Error(), http.StatusInternalServerError)
+	}
 }
 
 func writeTokenError(w http.ResponseWriter) {
