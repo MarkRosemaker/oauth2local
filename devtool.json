@@ -1,8 +1,8 @@
 {
 	"description": "A Go package that signs a person in to an online service, such as Google, for a command-line program: it opens the browser, receives the OAuth 2.0 token and keeps it for later runs.",
 	"coverage": 94.4,
-	"devtoolVersion": "v0.0.0-20261223185827-d33f43f50ef0",
 	"reviewed": "2026-12-24T01:16:33Z",
+	"devtoolVersion": "v0.0.0-20261223232309-1758719ab783",
 	"kind": "library",
 	"tools": {
 		"golangci-lint": "v2.16.0",
