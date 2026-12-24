@@ -5,6 +5,7 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"testing"
 	"time"
@@ -60,6 +61,31 @@ func TestWriteReadTokenFields(t *testing.T) {
 	if got.AccessToken != want.AccessToken || got.TokenType != want.TokenType ||
 		got.RefreshToken != want.RefreshToken || !got.Expiry.Equal(want.Expiry) {
 		t.Fatalf("want %+v, got %+v", want, got)
+	}
+}
+
+// The token signs its reader in, and the cache is in a directory that a machine's users share.
+func TestWriteTokenIsPrivate(t *testing.T) {
+	t.Parallel()
+
+	if runtime.GOOS == "windows" {
+		t.Skip("Windows has no such modes")
+	}
+
+	path := filepath.Join(t.TempDir(), "svc", "token.json")
+
+	for _, state := range []string{"new", "left readable by an earlier version"} {
+		if err := writeToken(path, &oauth2.Token{AccessToken: "secret"}); err != nil {
+			t.Fatal(err)
+		}
+
+		if info, err := os.Stat(path); err != nil || info.Mode().Perm() != 0o600 {
+			t.Fatalf("%s: mode = %v, %v, want 0600", state, info.Mode(), err)
+		}
+
+		if err := os.Chmod(path, 0o644); err != nil {
+			t.Fatal(err)
+		}
 	}
 }
 

@@ -3,7 +3,6 @@ package oauth2local
 import (
 	"encoding/json/v2"
 	"fmt"
-	"io/fs"
 	"os"
 	"path/filepath"
 	"strings"
@@ -13,29 +12,16 @@ import (
 )
 
 type cache struct {
-	// Invalidate the previous token.
-	// InvalidatePrevious bool
-	// The location of the token cache.
-	// Path string
-	// The directory to use for the token cache. Will be used to create path if path is not provided.
-	// Dir string
-	// The name of the service. Will be used to create path if path is not provided.
+	// The name of the service, and of its directory. Nothing is cached where it is empty.
 	ServiceName string
 }
 
 func (c cache) getPath(scopes []string) string {
-	// if c.Path != "" {
-	// 	return c.Path
-	// }
-
-	// if c.Dir == "" {
-	// 	c.Dir = os.TempDir()
-	dir := os.TempDir()
-	// }
-
 	if c.ServiceName == "" {
 		return ""
 	}
+
+	dir := os.TempDir()
 
 	if len(scopes) == 0 {
 		return filepath.Join(dir, c.ServiceName, "token.json")
@@ -45,9 +31,9 @@ func (c cache) getPath(scopes []string) string {
 		fmt.Sprintf("token-with-scopes-%s.json", slug.Make(strings.Join(scopes, "-"))))
 }
 
-// writeToken saves a token to a file path.
+// writeToken saves a token to a file path, readable by this user only.
 func writeToken(path string, token *oauth2.Token) error {
-	if err := os.MkdirAll(filepath.Dir(path), fs.ModePerm); err != nil {
+	if err := os.MkdirAll(filepath.Dir(path), 0o700); err != nil {
 		return fmt.Errorf("creating token cache directory: %w", err)
 	}
 
@@ -56,6 +42,11 @@ func writeToken(path string, token *oauth2.Token) error {
 		return fmt.Errorf("creating token cache: %w", err)
 	}
 	defer f.Close()
+
+	// not left to os.OpenFile, which keeps the mode of a file that exists
+	if err := f.Chmod(0o600); err != nil {
+		return fmt.Errorf("protecting token cache: %w", err)
+	}
 
 	if err := json.MarshalWrite(f, token); err != nil {
 		return fmt.Errorf("marshaling token: %w", err)

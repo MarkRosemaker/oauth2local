@@ -14,7 +14,8 @@ import (
 // page, then exchanges the code the provider sends back to /callback. Named
 // by service, the token is cached under the system temp directory, one file
 // per set of scopes, and refreshed once it expires; an empty service caches
-// nothing.
+// nothing. Where the browser is needed, cfg's redirect URL is set to that
+// callback.
 func GetToken(ctx context.Context, cfg *oauth2.Config, service string) (*oauth2.Token, error) {
 	return getTokenWithConfig(ctx, newConfig(cfg, service))
 }
@@ -29,14 +30,6 @@ func getTokenWithConfig(ctx context.Context, cfg *config) (*oauth2.Token, error)
 		// do not cache
 		return getTokenViaBrowser(ctx, cfg)
 	}
-
-	// if cfg.cache.InvalidatePrevious {
-	// 	if err := os.Remove(cacheLoc); err != nil && !errors.Is(err, fs.ErrNotExist) {
-	// 		return nil, fmt.Errorf("removing previous token: %w", err)
-	// 	}
-
-	// 	return getAndCacheNewToken(ctx, cfg, cacheLoc)
-	// }
 
 	// Check if the token is cached and valid.
 	tkn, err := readToken(cacheLoc)
@@ -59,12 +52,9 @@ func getTokenWithConfig(ctx context.Context, cfg *config) (*oauth2.Token, error)
 		return getAndCacheNewToken(ctx, cfg, cacheLoc)
 	}
 
-	// fmt.Printf("Token in %s is invalid, generating a new one.\n", cacheLoc)
-
 	// Refresh the token.
 	tkn, err = cfg.Oauth2.TokenSource(ctx, tkn).Token()
 	if err != nil {
-		// fmt.Printf("Error refreshing token: %v\n", err)
 		return getAndCacheNewToken(ctx, cfg, cacheLoc)
 	}
 
